@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pTJC8QjPe4OBj82z6vcxJCbBZfvbtRjp8k/oFvbW4Hk='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4e6d2">
+<title>Merry Christmas</title><link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f4e6d2}
+#gift{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.stage,.fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fx{pointer-events:none}
+.wall{fill:#f4e6d2}.dots{fill:#ead5ba}.ground{fill:#c98f62}.edge{stroke:#8a5a3c;stroke-width:5}
+.play{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px;border:3px solid #26262b;border-radius:50%;background:#c8323f;cursor:pointer;padding:22px}
+.play:active{transform:scale(.94)}.play:focus-visible{outline:4px solid #2f62b0;outline-offset:4px}
+.again{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:40px;height:40px;padding:8px;border:2px solid #26262b;border-radius:50%;background:#fffaf2;cursor:pointer}.again[hidden]{display:none}.again path{fill:none;stroke:#26262b;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.again:focus-visible{outline:3px solid #2f62b0}
+.blink .b0{animation:tw 1s steps(1) infinite}.blink .b1{animation:tw 1s steps(1) -.5s infinite}@keyframes tw{50%{opacity:.25}}
+.play[hidden]{display:none}.play path{fill:#fff;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+</style></head><body><div id="gift"></div>
+<script>(function(globalThis){"use strict";
+// Caras. Son datos: el esqueleto las dibuja igual para cualquier personaje.
+// eye: flat (párpado recto) | round (abierto) | happy | closed | wink | squeeze. "look" es hacia donde mira la cabeza.
+(function (G) {
+  const face = (o) => Object.assign({
+    eyeL: 'flat', eyeR: 'flat', lid: 0, tilt: 0, look: [0, 0], iris: 1,
+    brow: false, browY: 0, browRot: 0, browSkew: 0, mouth: 'line', blush: 0, sparkle: false, mark: null,
+  }, o);
+  const round = { eyeL: 'round', eyeR: 'round' };
+
+  G.expressions = {
+    neutral: face({}),
+    curioso: face({ ...round, look: [2, -1], brow: true, browY: -2, mouth: 'line' }),
+    enojado: face({ lid: 0.2, tilt: 12, brow: true, browY: 3, browRot: 16, mouth: 'frown', mark: 'anger' }),
+    timido: face({ lid: 0.2, look: [5, 2], tilt: -8, brow: true, browRot: -12, mouth: 'wavy', blush: 0.6 }),
+    concentrado: face({ lid: 0.3, look: [1, 2], brow: true, browY: 3, browRot: 8, mouth: 'tongue' }),
+    frustrado: face({ eyeL: 'squeeze', eyeR: 'squeeze', brow: true, browY: 1, browRot: 14, mouth: 'grit', mark: 'sweat' }),
+    pideAyuda: face({ lid: 0.3, look: [3, 0], brow: true, browSkew: 4, mouth: 'side' }),
+    feliz: face({ eyeL: 'happy', eyeR: 'happy', brow: true, browY: -2, mouth: 'open' }),
+    idea: face({ ...round, brow: true, browY: -4, mouth: 'open', mark: 'exclaim' }),
+    expectante: face({ ...round, brow: true, browY: -3, browRot: -8, mouth: 'o', blush: 0.65, sparkle: true, iris: 1.1 }),
+    desden: face({ lid: 0.48, look: [5, 1], brow: true, browY: 2, browSkew: 3, mouth: 'side' }),
+    olvido: face({ ...round, iris: 0.45, brow: true, browY: -4, browRot: -8, mouth: 'gape', mark: 'sweat' }),
+    sonrisa: face({ eyeL: 'closed', eyeR: 'closed', mouth: 'smile' }),
+    guino: face({ eyeL: 'round', eyeR: 'wink', brow: true, browY: -2, mouth: 'tongueSide' }),
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// Objetos que el personaje sostiene. Centrados en (0,0).
+(function (G) {
+  const o = 'stroke="#26262b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
+  const starPath = (R, r) => Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r : R;
+    return (i ? 'L' : 'M') + (d * Math.cos(a)).toFixed(1) + ',' + (d * Math.sin(a)).toFixed(1);
+  }).join('') + 'Z';
+
+  G.props = {
+    popper: `<path d="M-7,22 L-15,-16 L15,-16 L7,22Z" fill="#e8505b" ${o}/><path d="M-10,4 L11,-6 M-9,14 L9,6" stroke="#fff3d6" stroke-width="5"/><ellipse cy="-16" rx="15" ry="5" fill="#ffd25e" ${o}/>`,
+    carton: `<path d="M-58,-30 H58 V32 H-58Z" fill="#d8a56b" ${o}/><path d="M-58,-30 L-74,-46 L-8,-40 L0,-30Z M58,-30 L74,-46 L8,-40 L0,-30Z" fill="#e9bd87" ${o}/><path d="M0,-18 L15,4 H7 L20,20 H-20 L-7,4 H-15Z" fill="#3f8f5b"/>`,
+    branch: `<path d="M-62,10 C-40,-34 40,-34 62,10 C50,5 44,9 36,16 C28,8 20,8 12,17 C4,8 -6,8 -13,17 C-21,8 -30,8 -38,16 C-44,9 -52,5 -62,10Z" fill="#17603f" ${o}/><path d="M-34,-4 Q-26,2 -20,-5 M6,-8 Q14,0 22,-7" fill="none" stroke="#0d4029" stroke-width="3.5" stroke-linecap="round"/>`,
+    star: `<path d="${starPath(44, 21)}" fill="#ffcf40" ${o}/><path d="${starPath(26, 12)}" fill="#ffe694" opacity=".9"/>`,
+    giftBase: `<path d="M-50,-20 H50 V40 H-50Z" fill="#e8505b" ${o}/><path d="M-9,-20 H9 V40 H-9Z" fill="#ffd25e"/>`,
+    giftLid: `<path d="M-58,-38 H58 V-16 H-58Z" fill="#f0656f" ${o}/><path d="M-9,-38 H9 V-16 H-9Z" fill="#ffd25e"/><path d="M0,-38 C-40,-70 -44,-32 0,-38 C40,-70 44,-32 0,-38Z" fill="#ffd25e" ${o}/>`,
+    gift: `<path d="M-50,-20 H50 V40 H-50Z" fill="#e8505b" ${o}/><path d="M-9,-20 H9 V40 H-9Z" fill="#ffd25e"/><path d="M-58,-38 H58 V-16 H-58Z" fill="#f0656f" ${o}/><path d="M-9,-38 H9 V-16 H-9Z" fill="#ffd25e"/><path d="M0,-38 C-40,-70 -44,-32 0,-38 C40,-70 44,-32 0,-38Z" fill="#ffd25e" ${o}/>`,
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// Reloj único de la historia. Si la página se oculta, el tiempo se detiene.
+(function (G) {
+  G.CANCELLED = { cancelled: true };
+  G.createClock = () => {
+    let jobs = new Set();
+    const add = (ms, step) => new Promise((resolve, reject) => jobs.add({ t: 0, ms, step, resolve, reject }));
+    return {
+      tick(dt) {
+        for (const j of [...jobs]) {
+          if (!jobs.has(j)) continue;
+          j.t += dt;
+          const k = j.ms > 0 ? Math.min(1, j.t / j.ms) : 1;
+          if (j.step) j.step(k, dt);
+          if (k === 1 && jobs.delete(j)) j.resolve();
+        }
+      },
+      wait: (ms) => add(ms),
+      tween: (ms, step) => add(ms, step),
+      every(fn) { const j = { t: 0, ms: Infinity, step: (k, dt) => fn(dt), reject() {} }; jobs.add(j); return () => jobs.delete(j); },
+      cancelAll() { const old = jobs; jobs = new Set(); old.forEach((j) => j.reject(G.CANCELLED)); },
+    };
+  };
+  G.ease = {
+    inOut: (t) => t * t * (3 - 2 * t),
+    out: (t) => 1 - (1 - t) ** 3,
+    in: (t) => t * t * t,
+    back: (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2,
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// Dibuja una foca: una curva de la cola a la cabeza, con grosor variable. Origen en el suelo.
+(function (G) {
+  const N = (v) => +v.toFixed(1), STEPS = 32, INK = '#2b2a30';
+  const RADII = [[0, 8], [0.12, 14], [0.35, 38], [0.6, 47], [0.85, 47], [1, 46]];
+  const radius = (t) => {
+    for (let i = 1; i < RADII.length; i++) if (t <= RADII[i][0]) {
+      const [a, x] = RADII[i - 1], [b, y] = RADII[i], k = (t - a) / (b - a);
+      return x + (y - x) * (t < 0.36 ? k : k * k * (3 - 2 * k));
+    }
+    return 46;
+  };
+  const spineAt = (p, t) => {
+    const u = 1 - t, q = (i) => u * u * u * p[i] + 3 * u * u * t * p[2 + i] + 3 * u * t * t * p[4 + i] + t * t * t * p[6 + i];
+    return [q(0), q(1)];
+  };
+
+  const pose = (o) => Object.assign({ spine: [72, -12, 40, -36, 0, -50, 0, -92], thick: [1], rot: [0], look: [0, 0], flipL: [125], flipR: [55], prop: null, face: 'sonrisaFoca' }, o);
+  // dir: lado de la cola. 1 derecha, -1 izquierda.
+  const sit = (dir, o = {}) => pose({ spine: [dir * 72, -12, dir * 40, -36, 0, -50, 0, -92], ...o });
+  const lean = (dir, dx, dy, o = {}) => pose({ spine: [dir * 72, -12, dir * 40, -36, dx * 0.2, -52, dx, -92 + dy], ...o });
+  // Mitades del corazón: izquierda (-1) y derecha (1).
+  const half = (d) => pose({ spine: [d * 10, -8, d * 62, -44, d * 104, -112, d * 43, -142], thick: [0.82], rot: [d * -9], look: [d * -6, 2], flipL: [d < 0 ? 120 : 160], flipR: [d < 0 ? 20 : 60], face: 'guinoFoca' });
+  G.seal = { sit, lean, half };
+  G.sealNumericKeys = ['spine', 'thick', 'rot', 'look', 'flipL', 'flipR'];
+  G.mixSeal = (a, b, t) => {
+    const out = { ...(t < 0.5 ? a : b) };
+    for (const k of G.sealNumericKeys) out[k] = a[k].map((v, i) => v + (b[k][i] - v) * t);
+    return out;
+  };
+
+  // Se reutilizan las caras de los otros personajes, con unas pocas propias.
+  G.sealFace = (name) => ({
+    sonrisaFoca: { ...G.expressions.neutral, eyeL: 'round', eyeR: 'round', mouth: 'smile' },
+    guinoFoca: { ...G.expressions.guino, brow: false },
+    alegre: { ...G.expressions.feliz, eyeL: 'round', eyeR: 'round', brow: false },
+  }[name] || G.expressions[name]);
+
+  const LINES = { smile: 'M-11,0 Q-9,8 -2,6 Q0,4 0,0 Q0,4 2,6 Q9,8 11,0', side: 'M-4,7 Q3,8 9,2', frown: 'M-9,9 Q0,0 9,9', wavy: 'M-9,6 Q-6,2 -3,6 T3,6 T9,5' };
+  function mouth(kind) {
+    const line = (d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const fill = (d, c) => `<path d="${d}" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+    switch (kind) {
+      case 'open': return fill('M-7,6 Q0,9 7,6 Q6,17 0,17 Q-6,17 -7,6Z', '#f0708c') + line(LINES.smile);
+      case 'tongueSide': return fill('M2,6 C2,18 13,17 11,5Z', '#f0708c') + line(LINES.smile);
+      case 'tongue': return fill('M-3,6 C-3,14 5,14 4,6Z', '#f0708c') + line(LINES.smile);
+      case 'o': return `<ellipse cy="9" rx="4" ry="5" fill="#8f3a3f" stroke="${INK}" stroke-width="2"/>`;
+      case 'gape': return fill('M-8,4 Q0,0 8,4 L6,15 Q0,12 -6,15Z', '#8f3a3f');
+      case 'grit': return fill('M-11,3 Q0,1 11,3 L9,12 Q0,10 -9,12Z', '#fff') + `<path d="M-9,7 H9 M-3,3 V11 M3,3 V11" stroke="${INK}" stroke-width="1.3"/>`;
+      default: return line(LINES[kind] || LINES.smile);
+    }
+  }
+
+  function eye(side, f, skin) {
+    const x = side * 22, kind = side < 0 ? f.eyeL : f.eyeR;
+    const st = `fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"`;
+    const at = (d) => `<path transform="translate(${x},-6)" d="${d}" ${st}/>`;
+    if (kind === 'happy') return at('M-9,4 Q0,-10 9,4');
+    if (kind === 'closed') return at('M-9,-2 Q0,8 9,-2');
+    if (kind === 'wink') return at('M8,-6 L-7,0 L8,6');
+    if (kind === 'squeeze') return at(side < 0 ? 'M-8,-6 L7,0 L-8,6' : 'M8,-6 L-7,0 L8,6');
+    const big = f.sparkle ? 1.28 : 1;
+    let out;
+    if (f.iris < 0.6) out = `<ellipse rx="9" ry="10.5" fill="#fff" stroke="${INK}" stroke-width="2.4"/><circle r="3" fill="${INK}"/>`;
+    else out = `<ellipse rx="${8 * big}" ry="${9 * big}" fill="#26252b"/>` + (f.sparkle
+      ? '<path d="M-2,-9 L0,-5 L4,-3 L0,-1 L-2,3 L-4,-1 L-8,-3 L-4,-5Z" fill="#fff"/><circle cx="4" cy="5" r="2.4" fill="#fff"/><circle cx="5" cy="-6" r="1.6" fill="#fff"/>'
+      : `<circle cx="${N(-2.5 + f.look[0] * 0.4)}" cy="-3.5" r="2.8" fill="#fff"/>`);
+    if (f.lid > 0 && kind === 'flat') {
+      const top = N(-11 + 22 * f.lid);
+      out += `<g transform="rotate(${side < 0 ? f.tilt : -f.tilt})"><path d="M-10,${top} C-11,-14 11,-14 10,${top}Z" fill="${skin.body}"/><path d="M-10,${top} H10" ${st}/></g>`;
+    }
+    return `<g transform="translate(${N(x + f.look[0] * 0.5)},-6)">${out}</g>`;
+  }
+
+  const MARKS = {
+    anger: '<path transform="translate(33,-40)" d="M-3,-10 Q-3,-3 -10,-3 M3,-10 Q3,-3 10,-3 M-3,10 Q-3,3 -10,3 M3,10 Q3,3 10,3" fill="none" stroke="#d8404a" stroke-width="3.6" stroke-linecap="round"/>',
+    sweat: '<path transform="translate(46,-34)" d="M0,-13 C9,0 9,9 0,9 C-9,9 -9,0 0,-13Z" fill="#8fd3f4" stroke="#26262b" stroke-width="2"/>',
+    exclaim: '<g transform="translate(0,-74)" fill="#ffcf40" stroke="#26262b" stroke-width="2.4" stroke-linejoin="round"><path d="M-6,-26 H6 L3,0 H-3Z"/><circle cy="8" r="4.5"/></g>',
+  };
+
+  G.renderSeal = (skin, p, f) => {
+    const s = p.spine, k = p.thick[0];
+    const pts = Array.from({ length: STEPS + 1 }, (_, i) => { const t = i / STEPS, [x, y] = spineAt(s, t); return [N(x), N(y), radius(t) * k]; });
+    const dots = (extra, fill) => `<g fill="${fill}">${pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${N(r + extra)}"/>`).join('')}</g>`;
+    // Punto de la curva con su dirección y su normal.
+    const frame = (t) => {
+      const [x, y] = spineAt(s, t), [ax, ay] = spineAt(s, Math.max(0, t - 0.02)), [bx, by] = spineAt(s, Math.min(1, t + 0.02)), l = Math.hypot(bx - ax, by - ay) || 1;
+      return { x, y, nx: -(by - ay) / l, ny: (bx - ax) / l, a: Math.atan2(by - ay, bx - ax) * 180 / Math.PI, r: radius(t) * k };
+    };
+    const tail = frame(0);
+    const fluke = (stroke) => [-34, 34].map((d) => `<path transform="translate(${N(tail.x)},${N(tail.y)}) rotate(${N(tail.a + 180 + d)}) scale(${N(k * 10) / 10})" d="M-4,-8 C10,-17 32,-15 37,-5 C39,4 20,12 -4,8Z" fill="${skin.body}" ${stroke ? `stroke="${skin.line}" stroke-width="2.6" stroke-linejoin="round"` : ''}/>`).join('');
+    const sh = frame(0.62);
+    const flipper = (side, ang) => {
+      const d = sh.nx < 0 ? -side : side; // L queda siempre a la izquierda en pantalla
+      const prop = p.prop && p.prop.side === side ? `<g transform="translate(46,0) rotate(90) scale(.85)">${G.props[p.prop.name]}</g>` : '';
+      return `<g transform="translate(${N(sh.x + sh.nx * d * sh.r * 0.8)},${N(sh.y + sh.ny * d * sh.r * 0.8 + 6)}) rotate(${N(ang)}) scale(${N(k * 10) / 10})">${prop}<path d="M0,-11 C16,-16 40,-13 45,-1 C43,10 18,14 0,11" fill="${skin.body}" stroke="${skin.line}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+    };
+    const spots = skin.spots.map(([t, side, rx, ry]) => { const q = frame(t); return `<ellipse transform="translate(${N(q.x + q.nx * side * q.r)},${N(q.y + q.ny * side * q.r)}) rotate(${N(q.a - 90)})" rx="${rx}" ry="${ry}"/>`; }).join('');
+    const headSpots = skin.headSpots.map(([x, y, rx, ry, r]) => `<ellipse transform="translate(${x},${y}) rotate(${r})" rx="${rx}" ry="${ry}"/>`).join('');
+    const brows = f.brow ? [-1, 1].map((d) => `<path transform="translate(${d * 22},${-23 + f.browY - (d > 0 ? f.browSkew : 0)}) rotate(${-d * f.browRot})" d="M-6,1 Q0,-2 6,1" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`).join('') : '';
+    return `${fluke(true)}${dots(1.4, skin.line)}${fluke(false)}${dots(-1.2, skin.body)}<g fill="${skin.spot}">${spots}</g>
+      <g transform="translate(${N(s[6])},${N(s[7])}) rotate(${N(p.rot[0])}) scale(${N(k * 10) / 10})"><g fill="${skin.spot}">${headSpots}</g>
+        <g transform="translate(${N(p.look[0])},${N(p.look[1])})"><g opacity="${Math.max(skin.blush, f.blush)}" fill="#f6a0b0"><ellipse cx="-30" cy="9" rx="8" ry="5"/><ellipse cx="30" cy="9" rx="8" ry="5"/></g>
+          <path d="M-24,12 Q-32,10 -38,12 M-24,17 Q-31,18 -36,22 M24,12 Q32,10 38,12 M24,17 Q31,18 36,22" fill="none" stroke="${skin.fold}" stroke-width="2" stroke-linecap="round"/><ellipse cy="13" rx="18" ry="14" fill="${skin.muzzle}"/>
+          ${eye(-1, f, skin)}${eye(1, f, skin)}${brows}<g transform="translate(0,12)">${mouth(f.mouth)}</g><path d="M-7,4 Q0,0 7,4 Q8,8 0,13 Q-8,8 -7,4Z" fill="${INK}"/></g>
+        ${f.mark ? MARKS[f.mark] : ''}</g>${flipper(-1, p.flipL[0])}${flipper(1, p.flipR[0])}`;
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// Copia de motor/actor.js para una foca: suma giro del cuerpo y saltitos.
+(function (G) {
+  G.createSeal = (stage, host, skin) => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'actor');
+    host.appendChild(g);
+    const { clock } = stage;
+    let pose = G.seal.sit(1), face = G.sealFace('sonrisaFoca'), spot = () => [0, 400, 1];
+    let moving = 0, poseRun = 0, breath = 0, blink = 2500, shut = 0;
+    const a = { x: 0, y: 400, scale: 1, hop: 0, spin: 0, still: false };
+    const draw = () => {
+      const canBlink = !a.still && (face.eyeL === 'flat' || face.eyeL === 'round');
+      g.innerHTML = G.renderSeal(skin, pose, shut > 0 && canBlink ? Object.assign({}, face, { eyeL: 'closed', eyeR: 'closed' }) : face);
+    };
+    const place = () => {
+      const b = Math.sin(breath / 420) * 0.008;
+      g.setAttribute('transform', `translate(${a.x.toFixed(2)},${(a.y - a.hop).toFixed(2)}) scale(${(a.scale * (1 - b)).toFixed(4)},${(a.scale * (1 + b)).toFixed(4)}) rotate(${a.spin.toFixed(2)} 0 -60)`);
+    };
+    const toSpot = (s) => { [a.x, a.y, a.scale] = s; };
+    const resolve = (p) => p;
+
+    Object.assign(a, {
+      // El destino es una función para que siga siendo válido si cambia el tamaño de la pantalla.
+      at(fn) { spot = fn; moving++; toSpot(fn()); place(); },
+      move(fn, ms, ease = G.ease.inOut) {
+        const run = ++moving, from = [a.x, a.y, a.scale];
+        spot = fn;
+        return clock.tween(ms, (k) => {
+          if (run !== moving) return;
+          const to = fn(), e = ease(k);
+          toSpot(from.map((v, i) => v + (to[i] - v) * e));
+          if (k === 1) spot = fn;
+        });
+      },
+      relayout() { toSpot(spot()); place(); },
+      set(p, f) { poseRun++; pose = resolve(p); face = G.sealFace(f || pose.face); draw(); },
+      pose(p, ms, f) {
+        const target = resolve(p), from = pose, run = ++poseRun, nextFace = G.sealFace(f || target.face);
+        return clock.tween(ms, (k) => {
+          if (run !== poseRun) return;
+          pose = k === 1 ? target : G.mixSeal(from, target, G.ease.inOut(k));
+          if (k >= 0.5) face = nextFace;
+          draw();
+        });
+      },
+      face(f) { face = G.sealFace(f); draw(); },
+      // Avanza a saltitos, bamboleándose, o rodando si se indican vueltas.
+      async hopTo(fn, ms, n = 5, height = 16, turns = 0) {
+        await Promise.all([a.move(fn, ms, (t) => t), clock.tween(ms, (k) => {
+          a.hop = k === 1 ? 0 : Math.abs(Math.sin(k * n * Math.PI)) * height;
+          a.spin = k === 1 ? 0 : turns ? k * 360 * turns : Math.sin(k * n * Math.PI) * 6;
+        })]);
+      },
+      async jump(ms = 280, height = 34, turns = 0) {
+        await clock.tween(ms, (k) => { a.hop = k === 1 ? 0 : Math.sin(k * Math.PI) * height; a.spin = k === 1 ? 0 : 360 * turns * k; });
+      },
+      hits: (pt) => Math.abs(pt.x - a.x) < 54 * a.scale && pt.y > a.y - 150 * a.scale && pt.y < a.y + 10,
+      point: (x, y) => [a.x + x * a.scale, a.y + y * a.scale],
+      reset() { poseRun++; moving++; a.hop = 0; a.spin = 0; a.still = false; shut = 0; a.at(() => [0, 2000, 1]); a.set(G.seal.sit(1)); },
+      update(dt) {
+        breath += dt;
+        if (shut > 0) { shut -= dt; if (shut <= 0) draw(); } else if ((blink -= dt) <= 0) { blink = 2200 + Math.random() * 2600; shut = 120; draw(); }
+        place();
+      },
+    });
+    a.reset();
+    return a;
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// El árbol por piezas, sus adornos y la caja de cartón.
+(function (G) {
+  const NS = 'http://www.w3.org/2000/svg', ln = 'stroke="#26262b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"';
+  // Niveles de ramas: punta, base y medio ancho. De abajo hacia arriba.
+  const TIERS = [{ top: -190, bot: -66, w: 106 }, { top: -262, bot: -142, w: 84 }, { top: -326, bot: -216, w: 60 }];
+  G.treeTop = [0, -326];
+  G.treeSteps = 7;
+
+  const tierPath = ({ top, bot, w }) => {
+    const n = 6, step = (2 * w) / n;
+    let d = `M0,${top} Q${w * 0.35},${(top + bot) / 2} ${w},${bot}`;
+    for (let i = 0; i < n; i++) d += ` q${-step / 2},${i % 2 ? 17 : 13} ${-step},0`;
+    return d + ` Q${-w * 0.35},${(top + bot) / 2} 0,${top}Z`;
+  };
+  const tierSvg = (t, color) => `<path d="${tierPath(t)}" fill="${color}" ${ln}/><path d="M${-t.w * 0.45},${t.bot - 22} q10,8 20,0 M${t.w * 0.1},${t.bot - 42} q9,8 18,0" fill="none" stroke="#0d4029" stroke-width="2.4" stroke-linecap="round"/>`;
+  const PARTS = [
+    `<path d="M-9,-40 V-84 H9 V-40Z" fill="#7a4a30" ${ln}/><path d="M-36,-46 H36 L27,0 H-27Z" fill="#c8323f" ${ln}/><path d="M-40,-54 H40 V-42 H-40Z" fill="#e0525d" ${ln}/>`,
+    tierSvg(TIERS[0], '#17603f'), tierSvg(TIERS[1], '#1c6d48'), tierSvg(TIERS[2], '#227a52'),
+  ];
+  // Centro de cada pieza, para girarla sobre sí misma.
+  const CENTER = [[0, -40], [0, -110], [0, -190], [0, -262]];
+
+  const BALLS = [
+    [[-62, -84], [-22, -92], [24, -82], [66, -90]],
+    [[-44, -160], [-6, -168], [38, -156], [8, -120]],
+    [[-26, -232], [22, -236], [0, -272], [-30, -122]],
+  ];
+  const BALL_COLORS = ['#d8404a', '#e6a52a', '#3f72c4', '#c25596'];
+  const BULBS = ['#ffe27a', '#ff8d8d', '#9fe0ff', '#b7f5a8'];
+  const halfWidth = (t, y) => (t.w * (y - t.top)) / (t.bot - t.top) * 0.86;
+
+  const ballSvg = (b) => b.map(([x, y], i) => `<g transform="translate(${x},${y})"><circle r="9.5" fill="${BALL_COLORS[i % 4]}" ${ln}/><circle cx="-3" cy="-3" r="2.6" fill="#fff" opacity=".8"/></g>`).join('');
+  const lightSvg = (t) => {
+    const y1 = t.top + (t.bot - t.top) * 0.52, y2 = t.top + (t.bot - t.top) * 0.74, x1 = -halfWidth(t, y1), x2 = halfWidth(t, y2), cy = y2 + 26;
+    let out = `<path d="M${x1},${y1} Q0,${cy} ${x2},${y2}" fill="none" stroke="#26262b" stroke-width="2"/>`;
+    const n = Math.round(t.w / 15);
+    for (let i = 0; i < n; i++) {
+      const k = (i + 0.5) / n, u = 1 - k, x = u * u * x1 + k * k * x2, y = u * u * y1 + 2 * u * k * cy + k * k * y2 + 5;
+      out += `<g class="bulb b${i % 2}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${BULBS[i % 4]}" opacity=".35"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.8" fill="${BULBS[i % 4]}" stroke="#26262b" stroke-width="1.6"/></g>`;
+    }
+    return out;
+  };
+
+  const el = (host, html = '') => { const g = document.createElementNS(NS, 'g'); g.innerHTML = html; host.appendChild(g); return g; };
+
+  // Objeto suelto con posición propia (la caja).
+  G.createThing = (stage, host, html) => {
+    const g = el(host, html);
+    let spot = () => [0, 0, 0, 1], run = 0;
+    const t = { x: 0, y: 0, rot: 0, scale: 1 };
+    const place = () => g.setAttribute('transform', `translate(${t.x.toFixed(2)},${t.y.toFixed(2)}) rotate(${t.rot.toFixed(2)}) scale(${t.scale})`);
+    const to = (s) => { [t.x, t.y, t.rot, t.scale] = s; place(); };
+    return Object.assign(t, {
+      show(v) { g.style.display = v ? '' : 'none'; },
+      at(fn) { run++; spot = fn; to(fn()); },
+      // Sujeta el objeto en un punto y corta cualquier movimiento en curso.
+      hold(fn) { run++; spot = fn; to(fn()); },
+      move(fn, ms, arc = 0, ease = G.ease.inOut) {
+        const me = ++run, from = [t.x, t.y, t.rot, t.scale];
+        spot = fn;
+        return stage.clock.tween(ms, (k) => { if (me !== run) return; const e = ease(k), s = fn().map((v, i) => from[i] + (v - from[i]) * e); s[1] -= Math.sin(k * Math.PI) * arc; to(s); });
+      },
+      relayout() { to(spot()); },
+      reset() { run++; t.show(false); },
+    });
+  };
+
+  G.createTree = (stage, backHost, frontHost) => {
+    const back = el(backHost), front = el(frontHost), { clock } = stage;
+    const parts = PARTS.map((html, i) => ({ g: el(back, html), i, x: 0, y: 0, rot: 0 }));
+    const decor = el(back), starHost = el(back);
+    const ring = el(front, `<g transform="translate(0,-338) scale(.75)" opacity=".9"><circle r="58" fill="#ffcf40" opacity=".25"/><g class="ring">${G.props.star.replace(/fill="#[^"]+"/g, 'fill="none"').replace(/<path[^>]*opacity=[^>]*>/, '')}</g></g>`);
+    ring.style.display = 'none';
+    let steps = 0, sway = 0;
+    const spot = () => [78, stage.floor - 12];
+    const draw = (p) => p.g.setAttribute('transform', `translate(${p.x.toFixed(2)},${p.y.toFixed(2)}) rotate(${p.rot.toFixed(2)} ${CENTER[p.i][0]} ${CENTER[p.i][1]})`);
+    const place = () => {
+      const [x, y] = spot(), t = `translate(${x},${y}) rotate(${sway.toFixed(2)})`;
+      back.setAttribute('transform', t); front.setAttribute('transform', `translate(${x},${y})`);
+    };
+    const tree = {
+      get steps() { return steps; },
+      get x() { return spot()[0]; },
+      // Lleva una pieza al frente o a su lugar detrás del personaje, en orden.
+      layer(i, toFront) { if (toFront) front.appendChild(parts[i].g); else back.insertBefore(parts[i].g, parts.slice(i + 1).map((p) => p.g).find((g) => g.parentNode === back) || decor); },
+      show(i, v = true) { parts[i].g.style.display = v ? '' : 'none'; },
+      // Coloca el centro de la pieza en un punto de la escena.
+      put(i, wx, wy, rot = 0) { const p = parts[i], [x, y] = spot(); p.x = wx - x - CENTER[i][0]; p.y = wy - y - CENTER[i][1]; p.rot = rot; draw(p); },
+      movePart(i, target, ms, arc = 0, ease = G.ease.inOut) {
+        const p = parts[i], from = [p.x, p.y, p.rot], to = [target.x - CENTER[i][0] - spot()[0], target.y - CENTER[i][1] - spot()[1], target.rot || 0];
+        return clock.tween(ms, (k) => { const e = ease(k); p.x = from[0] + (to[0] - from[0]) * e; p.y = from[1] + (to[1] - from[1]) * e - Math.sin(k * Math.PI) * arc; p.rot = from[2] + (to[2] - from[2]) * e; draw(p); });
+      },
+      // Lugar definitivo de la pieza, más un desfase opcional.
+      home(i, dx = 0, dy = 0, rot = 0) { const [x, y] = spot(); return { x: x + CENTER[i][0] + dx, y: y + CENTER[i][1] + dy, rot }; },
+      wiggle(deg = 3, ms = 420) { return clock.tween(ms, (k) => { sway = Math.sin(k * Math.PI * 4) * deg * (1 - k); place(); }); },
+      // Cada toque suma un adorno: 3 de bolitas, 3 de luces y 1 de parpadeo.
+      decorate() {
+        if (steps >= G.treeSteps) return steps;
+        steps++;
+        if (steps <= 6) {
+          const g = el(decor, steps <= 3 ? ballSvg(BALLS[steps - 1]) : lightSvg(TIERS[steps - 4]));
+          const cy = steps <= 3 ? [-86, -155, -240][steps - 1] : [-95, -180, -255][steps - 4];
+          clock.tween(320, (k) => { const s = G.ease.back(k); g.setAttribute('transform', `translate(0,${cy}) scale(${s.toFixed(3)}) translate(0,${-cy})`); }).catch(() => {});
+        } else decor.setAttribute('class', 'blink');
+        tree.wiggle().catch(() => {});
+        return steps;
+      },
+      // Marca la punta como destino de la estrella.
+      target(v) { ring.style.display = v ? '' : 'none'; },
+      addStar() {
+        starHost.innerHTML = `<g transform="translate(0,-338)"><circle r="52" fill="#ffe27a" opacity=".35"/><g transform="scale(.75)">${G.props.star}</g></g>`;
+        tree.wiggle(3, 500).catch(() => {});
+      },
+      hits(pt) { const [x, y] = spot(), dy = pt.y - y; return dy < 16 && dy > -345 && Math.abs(pt.x - x) < Math.max(44, 118 * (1 + dy / 420)); },
+      relayout: place,
+      reset() {
+        steps = 0; sway = 0; decor.innerHTML = ''; starHost.innerHTML = ''; ring.style.display = 'none'; decor.removeAttribute('class');
+        parts.forEach((p, i) => { p.x = p.y = p.rot = 0; tree.layer(i, false); tree.show(i, false); draw(p); });
+        place();
+      },
+    };
+    tree.reset();
+    return tree;
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// Un solo dedo (o ratón) toma algo, lo mueve y lo suelta. Si el sistema corta el gesto, cuenta como soltado.
+(function (G) {
+  G.createDrag = (clock) => {
+    let want = null, act = null;
+    const api = {
+      get active() { return !!act; },
+      // Espera a que tomen algo. Con límite devuelve null si nadie lo toma.
+      grab(hit, ms) {
+        return new Promise((resolve, reject) => {
+          const w = want = { hit, resolve, reject };
+          if (ms) clock.wait(ms).then(() => { if (want === w) { want = null; resolve(null); } }, () => {});
+        });
+      },
+      // Tras grab: avisa cada movimiento y se resuelve al soltar.
+      held(onMove) {
+        return new Promise((resolve, reject) => {
+          if (!act) { resolve({ cancelled: true }); return; }
+          if (act.end) { const e = act.end; act = null; resolve(e); return; }
+          Object.assign(act, { onMove, resolve, reject });
+        });
+      },
+      down(pt, id) {
+        if (!want || act || !want.hit(pt)) return false;
+        const w = want; want = null; act = { id }; w.resolve(pt);
+        return true;
+      },
+      move(pt, id) { if (act && act.id === id && act.onMove) act.onMove(pt); },
+      up(pt, id, cancelled = false) {
+        if (!act || act.id !== id) return;
+        const end = { ...pt, cancelled };
+        if (act.resolve) { const a = act; act = null; a.resolve(end); } else act.end = end;
+      },
+      cancel() {
+        const w = want, a = act; want = act = null;
+        if (w) w.reject(G.CANCELLED);
+        if (a && a.reject) a.reject(G.CANCELLED);
+      },
+    };
+    return api;
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// Letras que salen volando desde un punto y quedan en la parte superior.
+(function (G) {
+  const FONT = '"Arial Rounded MT Bold","Trebuchet MS",Verdana,sans-serif';
+  const COLORS = ['#c8323f', '#1f7a4d', '#d98a12', '#2f62b0', '#a83279'];
+  G.createText = (stage, host) => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    host.appendChild(g);
+    const measure = document.createElement('canvas').getContext('2d');
+    let lines = [], letters = [], from = [0, 0], progress = 1;
+    const width = (t, px) => { measure.font = `900 ${px}px ${FONT}`; return measure.measureText(t).width; };
+    const layout = () => {
+      const max = Math.min(stage.W - 40, 820), blocks = lines.map((l) => ({ l, px: Math.min(66, (max * 66) / Math.max(1, width(l, 66))) }));
+      const total = blocks.reduce((n, b) => n + b.px * 1.15, 0), top = -stage.H + 66, bottom = -496;
+      let y = Math.max(top, (top + bottom - total) / 2), i = 0;
+      for (const b of blocks) {
+        y += b.px * 0.92;
+        const w = width(b.l, b.px), chars = [...b.l];
+        chars.forEach((ch, n) => {
+          const pre = width(chars.slice(0, n).join(''), b.px), me = width(ch, b.px), L = letters[i++];
+          L.x = -w / 2 + pre + me / 2; L.y = y; L.px = b.px;
+        });
+        y += b.px * 0.23;
+      }
+    };
+    const draw = () => letters.forEach((L, n) => {
+      const d = (n / Math.max(1, letters.length)) * 0.45, k = Math.min(1, Math.max(0, (progress - d) / 0.55)), e = G.ease.out(k), z = G.ease.back(k);
+      const x = from[0] + (L.x - from[0]) * e, y = from[1] + (L.y - from[1]) * e - Math.sin(k * Math.PI) * 50;
+      L.el.setAttribute('font-size', L.px.toFixed(1));
+      L.el.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${((1 - e) * L.spin).toFixed(1)}) scale(${Math.max(0.01, z).toFixed(3)})`);
+      L.el.style.opacity = k > 0 ? 1 : 0;
+    });
+    return {
+      fly(x, y, newLines, ms) {
+        g.innerHTML = ''; lines = newLines; from = [x, y]; progress = 0;
+        letters = lines.flatMap((l) => [...l]).map((ch, n) => {
+          const el = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          el.textContent = ch; // nunca como HTML: el nombre puede traer cualquier carácter
+          for (const [k, v] of Object.entries({ 'text-anchor': 'middle', 'font-family': FONT, 'font-weight': 900, fill: COLORS[n % COLORS.length], stroke: '#fffaf2', 'stroke-width': 7, 'stroke-linejoin': 'round', 'paint-order': 'stroke' })) el.setAttribute(k, v);
+          g.appendChild(el);
+          return { el, spin: (n % 2 ? 1 : -1) * 160 };
+        });
+        layout(); draw();
+        return stage.clock.tween(ms, (k) => { progress = k; draw(); });
+      },
+      relayout() { if (letters.length) { layout(); draw(); } },
+      clear() { g.innerHTML = ''; letters = []; lines = []; },
+    };
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// Confeti en un lienzo encima de la escena. Parte de los papelitos forma un texto y se queda.
+(function (G) {
+  const COLORS = ['#c8323f', '#1f7a4d', '#d98a12', '#2f62b0', '#a83279'];
+
+  // Convierte texto en puntos (unidades de la escena) dentro de un ancho máximo.
+  G.textPoints = (lines, maxWidth, gap = 5) => {
+    const cv = document.createElement('canvas'), c = cv.getContext('2d', { willReadFrequently: true });
+    const font = (px) => `900 ${px}px "Arial Rounded MT Bold","Trebuchet MS",Verdana,sans-serif`;
+    c.font = font(100);
+    const widest = Math.max(...lines.map((l) => c.measureText(l).width));
+    const size = Math.min(92, (100 * maxWidth) / widest), lh = size * 1.02;
+    cv.width = Math.ceil((widest * size) / 100) + 8; cv.height = Math.ceil(lh * lines.length + size * 0.3);
+    c.font = font(size); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    lines.forEach((l, i) => c.fillText(l, cv.width / 2, lh * i + size * 0.85));
+    const d = c.getImageData(0, 0, cv.width, cv.height).data, out = [], step = Math.max(2.6, gap * size / 92);
+    for (let y = 0; y < cv.height; y += step) for (let x = 0; x < cv.width; x += step)
+      if (d[(Math.floor(y) * cv.width + Math.floor(x)) * 4 + 3] > 120) out.push([x - cv.width / 2, y]);
+    return { points: out, height: cv.height, dot: step };
+  };
+
+  G.createConfetti = (stage, canvas) => {
+    const c = canvas.getContext('2d');
+    let bits = [], word = null, dirty = true;
+    const layout = () => {
+      if (!word) return null;
+      const oneLine = stage.W > 700, t = G.textPoints(oneLine ? [word] : word.split(' '), Math.min(stage.W - 36, 860));
+      return { ...t, top: -stage.H + 46 };
+    };
+    const api = {
+      settled: true,
+      // Dispara desde (x,y). Se resuelve cuando el texto quedó formado.
+      burst(x, y, text) {
+        word = text;
+        const t = layout(), pts = t.points;
+        const make = (target, i) => {
+          const ang = -Math.PI / 2 - 0.12 + (Math.random() - 0.5) * 1.1, v = 0.45 + Math.random() * 0.75;
+          return { x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.02, size: t.dot * (target ? 1.25 : 1.8), color: COLORS[i % COLORS.length], target, delay: 650 + Math.random() * 700, age: 0, life: 4200 };
+        };
+        bits = pts.map(([px, py], i) => make([px, t.top + py], Math.floor(Math.random() * 99) + i)).concat(Array.from({ length: 140 }, (_, i) => make(null, i)));
+        api.settled = false;
+        return stage.clock.wait(2700);
+      },
+      // El texto se deshace y cae.
+      fall() {
+        word = null; api.settled = false;
+        bits.forEach((b) => Object.assign(b, { target: null, age: 0, life: 2600, vx: (Math.random() - 0.5) * 0.25, vy: -Math.random() * 0.2, vr: (Math.random() - 0.5) * 0.02 }));
+      },
+      // Papelitos sueltos, sin texto.
+      sprinkle(x, y, n) {
+        for (let i = 0; i < n; i++) { const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, v = 0.4 + Math.random() * 0.7; bits.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.02, size: 8, color: COLORS[i % COLORS.length], target: null, delay: 0, age: 0, life: 3000 }); }
+        api.settled = false;
+      },
+      update(dt) {
+        if (!api.settled) {
+          let moving = false;
+          const alive = [];
+          for (const b of bits) {
+            b.age += dt;
+            if (b.target && b.age > b.delay) {
+              if (!b.from) b.from = [b.x, b.y];
+              const k = Math.min(1, (b.age - b.delay) / 1100), e = G.ease.inOut(k);
+              b.x = b.from[0] + (b.target[0] - b.from[0]) * e + Math.sin(k * Math.PI) * 26 * Math.sin(b.delay);
+              b.y = b.from[1] + (b.target[1] - b.from[1]) * e;
+              if (k === 1) { b.x = b.target[0]; b.y = b.target[1]; } else { moving = true; b.rot += b.vr * dt; }
+            } else {
+              moving = true;
+              const drag = Math.pow(0.9975, dt);
+              b.vx *= drag; b.vy = b.vy * drag + 0.00055 * dt;
+              b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt;
+              if (!b.target && (b.age > b.life || b.y > 40)) continue;
+            }
+            alive.push(b);
+          }
+          bits = alive; api.settled = !moving; dirty = true;
+        }
+        if (dirty) { dirty = false; api.draw(); }
+      },
+      draw() {
+        const s = stage.scale * stage.dpr;
+        c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
+        for (const b of bits) {
+          const cos = Math.cos(b.rot) * s, sin = Math.sin(b.rot) * s;
+          c.setTransform(cos, sin, -sin, cos, (b.x + stage.W / 2) * s, (b.y + stage.H) * s);
+          c.globalAlpha = b.target ? 1 : Math.min(1, (b.life - b.age) / 600);
+          c.fillStyle = b.color; c.fillRect(-b.size / 2, -b.size / 2, b.size, b.size * 0.85);
+        }
+        c.globalAlpha = 1;
+      },
+      relayout() {
+        dirty = true;
+        const t = layout();
+        if (!t) { bits = []; api.settled = true; return; }
+        // Cambió la pantalla: el texto se vuelve a formar ya colocado.
+        bits = t.points.map(([px, py], i) => ({ x: px, y: t.top + py, rot: i * 1.7, size: t.dot * 1.25, color: COLORS[(i * 7 + (i >> 3)) % COLORS.length], target: [px, t.top + py], delay: 0, age: 1e6, vr: 0 }));
+        api.settled = true;
+      },
+      clear() { bits = []; word = null; api.settled = true; dirty = true; },
+    };
+    return api;
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// Sonidos sintetizados. unlock() debe llamarse dentro de un toque.
+(function (G) {
+  G.createSound = () => {
+    let ctx = null;
+    const safe = (fn) => { try { if (ctx) fn(); } catch (e) { /* sin sonido, la historia sigue */ } };
+    return {
+      unlock() {
+        try {
+          ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+          const p = ctx.resume(); if (p && p.catch) p.catch(() => {});
+        } catch (e) { ctx = null; }
+      },
+      beep(freq, ms = 90, vol = 0.05, at = 0) {
+        safe(() => {
+          const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at / 1000;
+          o.type = 'square'; o.frequency.value = freq;
+          g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + ms / 1000);
+          o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + ms / 1000);
+        });
+      },
+      pop() {
+        safe(() => {
+          const n = Math.floor(ctx.sampleRate * 0.18), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+          for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+          const s = ctx.createBufferSource(), g = ctx.createGain();
+          s.buffer = b; g.gain.value = 0.25; s.connect(g).connect(ctx.destination); s.start();
+        });
+      },
+    };
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// "We Wish You a Merry Christmas" (melodía tradicional) en bips. [nota, tiempos]
+(function (G) {
+  const F = { G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46 };
+  const S = 'G4 1 C5 1 C5 .5 D5 .5 C5 .5 B4 .5 A4 1 A4 1 A4 1 D5 1 D5 .5 E5 .5 D5 .5 C5 .5 B4 1 G4 1 G4 1 E5 1 E5 .5 F5 .5 E5 .5 D5 .5 C5 1 A4 1 G4 .5 G4 .5 A4 1 D5 1 B4 1 C5 2'.split(' ');
+  G.BEAT = 310;
+  G.melody = [];
+  let beat = 0;
+  for (let i = 0; i < S.length; i += 2) { G.melody.push({ at: beat * G.BEAT, freq: F[S[i]], ms: S[i + 1] * G.BEAT * 0.9 }); beat += +S[i + 1]; }
+  G.melodyMs = beat * G.BEAT;
+  // Suena al ritmo del reloj de la historia: si se pausa o reinicia, se detiene.
+  G.playMelody = (s) => {
+    let i = 0;
+    return s.clock.tween(G.melodyMs, (k) => {
+      while (i < G.melody.length && G.melody[i].at <= k * G.melodyMs) { const n = G.melody[i++]; s.sound.beep(n.freq, n.ms, 0.06); }
+    });
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// Copia de las escenas 01 a 11, adaptadas a dos focas bebé.
+(function (G) {
+  const S = (G.scenes = G.scenes || {}), { sit, lean, half } = G.seal;
+  const all = (...p) => Promise.all(p);
+  const side = { gris: (s) => () => [-72, s.floor, 0.95], blanca: (s) => () => [-158, s.floor + 14, 0.95] };
+  const close = { gris: (dy = 0) => () => [-112, 16 + dy, 1.7], blanca: (dy = 0) => () => [52, 22 + dy, 1.7] };
+  const shyG = sit(-1, { look: [-13, 5], rot: [-5], flipL: [62], flipR: [118], face: 'timido' });
+  const shyW = sit(1, { look: [13, 5], rot: [5], flipL: [62], flipR: [118], face: 'timido' });
+
+  S.asomarse = async (s) => {
+    const { gris: g, blanca: w } = s;
+    const at = (x, down) => () => [s.W / 2 - x, 100 + down, 1.25];
+    const peek = (look, face = 'curioso') => sit(1, { look, flipL: [-112], flipR: [-68], face });
+    const up = (d, ms, e) => all(g.move(at(206, d), ms, e), s.clock.wait(90).then(() => w.move(at(76, d + 8), ms, e)));
+    g.set(peek([-6, -2])); w.set(peek([-6, 0]));
+    g.at(at(206, 150)); w.at(at(76, 158));
+    await s.clock.wait(500);
+    await up(0, 900, G.ease.out);
+    let calm = true, n = 0;
+    for (;;) {
+      const tap = await s.tapHint(calm ? 2600 : 6000, async () => {
+        if (calm) { const d = n++ % 2 ? -8 : 9; await all(g.pose(peek([d, -2]), 260), w.pose(peek([-d, -1]), 260)); }
+        if (!calm || n % 3 === 0) { await up(-12, 130); await up(0, 160); }
+      });
+      if (!g.hits(tap) && !w.hits(tap)) break;
+      s.sound.beep(220, 70);
+      await up(160, 170, G.ease.in);
+      await s.clock.wait(2910);
+      calm = false;
+      g.set(peek([0, 0], 'enojado')); w.set(peek([0, 0], 'enojado'));
+      await up(0, 420, G.ease.back);
+    }
+    s.sound.beep(520, 60);
+    await up(160, 360, G.ease.in);
+    await s.clock.wait(300);
+  };
+
+  S.confeti = async (s) => {
+    const { gris: g, blanca: w } = s;
+    const sg = () => [-66, s.floor, 1.2], sw = () => [64, s.floor + 8, 1.2];
+    g.set(shyG); w.set(shyW);
+    g.at(() => [s.W / 2 + 90, s.floor, 1.2]); w.at(() => [s.W / 2 + 220, s.floor + 8, 1.2]);
+    await all(g.hopTo(sg, 2500, 9), w.hopTo(sw, 2700, 10));
+    await s.clock.wait(700);
+    await all(g.pose({ ...shyG, look: [13, 6], rot: [5] }, 300), w.pose({ ...shyW, look: [-13, 6], rot: [-5] }, 300));
+    await s.clock.wait(800);
+    // Se miran y la gris saca el tubo; la blanca se tapa.
+    await all(g.pose(sit(-1, { look: [14, 0] }), 260), w.pose(sit(1, { look: [-14, 0] }), 260));
+    await s.clock.wait(450);
+    const hold = sit(-1, { look: [8, -4], flipR: [25], prop: { name: 'popper', side: 1 }, face: 'concentrado' });
+    g.set(hold); s.sound.beep(660, 60);
+    await w.pose(sit(1, { look: [-4, 4], flipL: [-70], flipR: [-110], face: 'frustrado' }), 300);
+    await s.clock.wait(600);
+    const fire = g.pose({ ...hold, flipR: [-52], face: 'alegre' }, 130);
+    s.sound.pop();
+    const [x, y] = g.point(72, -118);
+    const formed = s.confetti.burst(x, y, 'merry christmas');
+    await fire;
+    await all(g.jump(320, 26), w.pose(sit(1, { look: [-4, -8], face: 'alegre' }), 300));
+    await formed;
+    await all(g.pose(sit(-1, { face: 'sonrisa' }), 300), w.jump(300, 24));
+  };
+
+  const boxSpot = (s) => () => [-150, s.floor + 26, 0, 0.85];
+  const workG = (s) => () => [-44, s.floor, 1], workW = (s) => () => [-150, s.floor - 8, 1];
+  S.caja = async (s) => {
+    const { gris: g, blanca: w } = s;
+    await all(g.pose(sit(-1, { look: [6, -4], face: 'curioso' }), 250), w.pose(sit(1, { look: [-6, -4], face: 'curioso' }), 250));
+    await s.clock.wait(400);
+    const out = (d) => () => [s.W / 2 + d, s.floor, 1.1];
+    await all(g.hopTo(out(120), 1600, 7), w.hopTo(out(220), 1500, 7));
+    await s.clock.wait(2000);
+    // La gris empuja la caja con la nariz y la blanca va encima.
+    const start = s.W / 2 + 130;
+    g.set(lean(1, -26, 22, { look: [-14, 2], face: 'frustrado' })); w.set(sit(1, { look: [-12, -2], face: 'alegre' }));
+    s.box.at(() => [start, s.floor + 2, 0, 1]); s.box.show(true);
+    g.at(() => [start + 112, s.floor, 1]); w.at(() => [start, s.floor - 30, 0.8]);
+    await s.clock.tween(3400, (k) => {
+      const e = k + Math.sin(k * 12 * Math.PI) * 0.012, x = start + (-150 - start) * e, b = Math.abs(Math.sin(k * 12 * Math.PI)) * 5;
+      s.box.at(() => [x, s.floor + 2 + 24 * k, Math.sin(k * 24) * 1.5, 1 - 0.15 * k]);
+      g.at(() => [x + 112, s.floor, 1]); g.hop = b;
+      w.at(() => [x, s.floor - 30 + 24 * k, 0.8]); w.hop = b * 0.6;
+    });
+    g.hop = w.hop = 0;
+    s.box.at(boxSpot(s));
+    await all(g.pose(sit(1, { face: 'frustrado' }), 200), w.jump(260, 40));
+    await all(w.move(workW(s), 260), g.move(workG(s), 300));
+    await all(g.pose(sit(1, { look: [-10, 0], face: 'sonrisa' }), 250), w.pose(sit(-1, { look: [12, 4] }), 250));
+    await s.clock.wait(300);
+  };
+
+  S.armar = async (s) => {
+    const { gris: g, blanca: w, tree: t, clock } = s;
+    const dig = lean(-1, 6, 34, { look: [0, 14], face: 'concentrado' });
+    const ready = sit(1, { look: [2, -15], flipL: [165], flipR: [15], face: 'concentrado' });
+    const strain = { ...ready, face: 'frustrado' }, nose = () => g.point(2, -146);
+    const pair = (o, ms) => all(g.pose(sit(1, o), ms), w.pose(sit(-1, o), ms));
+    // La blanca se mete en la caja y lanza la pieza a la nariz de la gris.
+    const toss = async (i) => {
+      await all(w.pose(dig, 220), g.pose(sit(1, { look: [-12, -3] }), 220));
+      for (let n = 0; n < 2; n++) { await s.box.move(() => { const b = boxSpot(s)(); b[2] = 5; return b; }, 80); await s.box.move(boxSpot(s), 80); }
+      t.layer(i, true); t.put(i, s.box.x, s.box.y - 30, -40); t.show(i);
+      s.sound.beep(300 + i * 60, 60);
+      const [x, y] = nose();
+      await all(w.pose(sit(-1, { look: [10, -8], flipR: [-40], face: 'alegre' }), 160), g.pose(ready, 260), t.movePart(i, { x, y }, 460, 90));
+      s.sound.beep(140, 50);
+    };
+    const balance = async (i, ms) => {
+      await g.pose(strain, 120);
+      const [x, y] = nose();
+      await clock.tween(ms, (k) => { const q = k === 1 ? 0 : Math.sin(k * ms / 60); g.spin = q * 5; t.put(i, x + q * 9, y + Math.abs(q) * 2, q * 9); });
+    };
+    const butt = async (i, to, ms = 360) => {
+      await g.pose({ ...ready, look: [10, -6] }, 110);
+      await all(g.jump(220, 24), t.movePart(i, to, ms, 60));
+      t.layer(i, false); s.sound.beep(180 + i * 50, 70);
+    };
+
+    await toss(0); await butt(0, t.home(0));
+    await all(g.pose(sit(1, { look: [-10, 0] }), 200), w.jump(260, 22));
+
+    // Pesada y al revés.
+    await toss(1); await balance(1, 1200);
+    await butt(1, t.home(1, 0, -6, 180));
+    await pair({ face: 'alegre', flipL: [160], flipR: [20] }, 180);
+    await clock.wait(600);
+    await pair({ look: [12, -4], rot: [10], face: 'olvido' }, 220);
+    await clock.wait(800);
+    await g.pose(strain, 150);
+    await all(g.jump(260, 30), t.movePart(1, t.home(1), 480, 40, G.ease.back));
+    s.sound.beep(230, 80);
+
+    // Resbala dos veces.
+    await toss(2); await balance(2, 500);
+    for (let n = 0; n < 2; n++) {
+      await butt(2, t.home(2, 0, -26, n ? -14 : 14), 300);
+      t.layer(2, true);
+      await g.pose({ ...strain, rot: [n ? 10 : -8] }, 140);
+      await t.movePart(2, t.home(2, n ? -26 : 26, 18, n ? -34 : 34), 300, 0, G.ease.in);
+      s.sound.beep(150, 70); await clock.wait(220);
+    }
+    await pair({ look: [12, -2], face: 'enojado' }, 200);
+    await clock.wait(800);
+    const spot = workG(s);
+    await g.move(() => [spot()[0] + 34, spot()[1] - 150, 1], 260, G.ease.out);
+    await all(g.move(spot, 320, G.ease.in), t.movePart(2, t.home(2), 160, 0, G.ease.in));
+    t.layer(2, false); s.sound.beep(240, 90);
+    await all(t.wiggle(5, 480), g.pose(sit(1, { face: 'frustrado' }), 150));
+
+    // La punta cae sobre la blanca como sombrero.
+    await all(w.pose(dig, 220), g.pose(sit(1, { look: [-12, -3] }), 200));
+    const head = () => { const [x, y] = w.point(0, -104); return [x, y - 36]; };
+    t.layer(3, true); t.put(3, s.box.x, s.box.y - 30, 0); t.show(3);
+    await all(w.pose(sit(-1, { look: [2, -14], face: 'curioso' }), 180), t.movePart(3, { x: w.x, y: head()[1] - 170, rot: 170 }, 420, 10, G.ease.out));
+    await t.movePart(3, { x: head()[0], y: head()[1], rot: 360 }, 320, 0, G.ease.in);
+    s.sound.beep(110, 110);
+    await all(w.pose(lean(-1, 0, 10, { face: 'desden' }), 90), g.pose(sit(1, { look: [-12, 0], face: 'feliz' }), 200));
+    for (let n = 0; n < 2; n++) await g.jump(220, 14);
+    await w.pose(sit(-1, { look: [0, 4], face: 'desden' }), 160);
+    await clock.wait(700);
+
+    // Se sube a la cabeza de la gris para llegar arriba.
+    const [gx, gy] = g.point(0, -128), carry = () => t.put(3, head()[0], head()[1] - w.hop, 0);
+    carry();
+    await all(w.move(() => [gx, gy, 0.9], 420), clock.tween(420, (k) => { w.hop = Math.sin(k * Math.PI) * 50; carry(); }), g.pose(lean(1, 0, 10, { look: [0, -6], face: 'frustrado' }), 400));
+    w.hop = 0; carry(); s.sound.beep(160, 70);
+    await clock.tween(700, (k) => { const q = k === 1 ? 0 : Math.sin(k * 22); w.spin = q * 6; g.spin = -q * 4; });
+    await all(w.pose(sit(-1, { look: [14, -8], flipR: [-30], face: 'concentrado' }), 160), t.movePart(3, t.home(3), 420, 30));
+    t.layer(3, false); s.sound.beep(420, 90);
+    await all(t.wiggle(3, 400), w.move(workW(s), 420), clock.tween(420, (k) => { w.hop = Math.sin(k * Math.PI) * 40; w.spin = k === 1 ? 0 : -360 * k; }), g.pose(sit(1, { face: 'sonrisa' }), 300));
+    w.hop = 0;
+    await pair({ face: 'frustrado' }, 180);
+    await clock.wait(450);
+    // Cabezazo a la caja.
+    await w.pose(lean(-1, -22, 26, { look: [-13, 4], face: 'alegre' }), 120);
+    s.sound.beep(170, 80);
+    await s.box.move(() => [-s.W / 2 - 140, s.floor - 60, -220, 0.85], 520, 70, (k) => k);
+    s.box.show(false);
+    await pair({ face: 'sonrisa' }, 220);
+  };
+
+  S.decorar = async (s) => {
+    const { gris: g, blanca: w, tree: t } = s;
+    await all(g.hopTo(side.gris(s), 500, 2, 10), w.hopTo(side.blanca(s), 500, 2, 10));
+    let nodding = true, mood = 'pideAyuda';
+    const nod = async (a, dir, late) => {
+      await s.clock.wait(late);
+      while (nodding) {
+        await a.pose(sit(dir, { look: [0, 6], rot: [-4], face: mood, flipL: [75], flipR: [105] }), 260); await s.clock.wait(450);
+        if (!nodding) break;
+        const tree = { look: [15, -3], rot: [12], face: mood, flipL: [125], flipR: [5] };
+        await a.pose(sit(dir, tree), 240); await s.clock.wait(180);
+        await a.pose(sit(dir, { ...tree, look: [13, 2], rot: [6], flipR: [25] }), 130);
+        await a.pose(sit(dir, tree), 130); await s.clock.wait(600);
+      }
+    };
+    const loops = all(nod(g, 1, 0), nod(w, -1, 500));
+    loops.catch(() => {});
+    while (t.steps < G.treeSteps) {
+      const tap = await s.tapHint(4500, () => t.wiggle(2.5, 420));
+      if (!t.hits(tap)) continue;
+      const n = t.decorate();
+      s.sound.beep([523, 587, 659, 698, 784, 880, 1047][n - 1], 120);
+      mood = n < 3 ? 'pideAyuda' : n < 6 ? 'sonrisa' : 'curioso';
+    }
+    nodding = false;
+    await loops;
+    // Aplauden con las aletas y saltan.
+    for (let i = 0; i < 3; i++) {
+      const clap = { look: [4, -2], face: 'feliz', flipL: [10], flipR: [170] }, open = { look: [4, -2], face: 'feliz', flipL: [-160], flipR: [-20] };
+      await all(g.pose(sit(1, clap), 130), w.pose(sit(-1, clap), 130), g.jump(280, 26), s.clock.wait(60).then(() => w.jump(220, 26)));
+      await all(g.pose(sit(1, open), 120), w.pose(sit(-1, open), 120));
+    }
+    await all(g.pose(sit(1, { face: 'feliz' }), 220), w.pose(sit(-1, { face: 'feliz' }), 220));
+    await s.clock.wait(400);
+  };
+
+  S.idea = async (s) => {
+    const { gris: g, blanca: w } = s;
+    await all(g.pose(sit(1), 250), w.pose(sit(-1), 250));
+    await s.clock.wait(400);
+    s.sound.beep(988, 90);
+    await all(w.pose(sit(-1, { look: [2, -6], flipR: [-75], face: 'idea' }), 150), w.jump(260, 24));
+    await s.clock.wait(500);
+    await g.pose(sit(1, { look: [-14, 0], face: 'curioso' }), 220);
+    await s.clock.wait(450);
+    s.sound.beep(1175, 90);
+    await all(g.pose(sit(1, { look: [-2, -6], flipR: [-75], face: 'idea' }), 150), g.jump(260, 24));
+    await s.clock.wait(800);
+    // La gris se va a saltos y la blanca rodando.
+    const run = sit(-1, { look: [14, 0], face: 'alegre', flipL: [170], flipR: [10] });
+    await all(g.pose(run, 200), w.pose(run, 200));
+    await all(g.hopTo(() => [s.W / 2 + 130, s.floor, 0.95], 1500, 8, 22), s.clock.wait(200).then(() => w.hopTo(() => [s.W / 2 + 150, s.floor + 14, 0.95], 1600, 3, 14, 3)));
+  };
+
+  S.estrella = async (s) => {
+    const { gris: g, blanca: w, tree: t, star } = s;
+    await s.clock.wait(2200);
+    g.set(shyG); w.set(shyW);
+    g.at(() => [s.W / 2 + 90, s.floor + 10, 1.05]); w.at(() => [s.W / 2 + 210, s.floor + 16, 1.05]);
+    await all(g.hopTo(() => [-90, s.floor + 14, 1.1], 2300, 9, 10), w.hopTo(() => [30, s.floor + 20, 1.1], 2500, 10, 10));
+    await s.clock.wait(400);
+    await all(g.hopTo(close.gris(), 1000, 4, 12), w.hopTo(close.blanca(), 1000, 4, 12));
+    await s.clock.wait(300);
+    const hands = () => [-30, -74, 0, 1.4], low = () => [-30, 90, 0, 0.5];
+    const tell = (face, fg, fw) => [sit(-1, { face, look: fg, flipL: [70], flipR: [20] }), sit(1, { face, look: fw, flipL: [160], flipR: [110] })];
+    const both = ([a, b], ms) => all(g.pose(a, ms), w.pose(b, ms));
+    const offer = tell('timido', [6, 4], [-6, 4]), hope = tell('expectante', [4, -4], [-4, -4]), sulk = tell('desden', [-11, -3], [11, -3]);
+    star.at(low); star.show(true);
+    s.sound.beep(784, 120);
+    await all(both(offer, 350), star.move(hands, 420, 30, G.ease.back));
+    const tip = () => [t.x, s.floor - 12 + G.treeTop[1] - 12];
+    for (let turn = 0; ;) {
+      turn++;
+      const got = await s.drag.grab((p) => Math.hypot(p.x - star.x, p.y - star.y) < 88, 4200);
+      if (!got) {
+        t.target(true);
+        const mine = turn + 1; // si la toman antes, la pista se abandona
+        star.move(() => { const h = hands(); h[3] = 1.6; return h; }, 200)
+          .then(() => (turn === mine && !s.drag.active ? star.move(hands, 220) : null))
+          .then(() => { if (turn === mine && !s.drag.active) t.target(false); }).catch(() => {});
+        continue;
+      }
+      const dx = star.x - got.x, dy = star.y - got.y;
+      let at = [star.x, star.y];
+      star.hold(() => [at[0], at[1], 0, 1.2]);
+      t.target(true);
+      s.sound.beep(880, 70);
+      both(hope, 240).catch(() => {});
+      const end = await s.drag.held((p) => { at = [p.x + dx, p.y + dy]; star.hold(() => [at[0], at[1], 0, 1.2]); });
+      t.target(false);
+      const [tx, ty] = tip();
+      if (!end.cancelled && Math.hypot(at[0] - tx, at[1] - ty) < 62) { await star.move(() => [...tip(), 360, 0.75], 260); break; }
+      s.sound.beep(196, 120);
+      both(sulk, 260).catch(() => {});
+      star.move(hands, 420, 20).catch(() => {});
+    }
+    star.show(false);
+    t.addStar();
+    s.sound.beep(1319, 200);
+    await both([sit(-1, { face: 'feliz', look: [4, -6] }), sit(1, { face: 'feliz', look: [4, -6] })], 160);
+  };
+
+  S.baile = async (s) => {
+    const { gris: g, blanca: w } = s;
+    let on = true;
+    const music = G.playMelody(s).then(() => { on = false; });
+    const dance = (async () => {
+      await all(g.move(side.gris(s), 2 * G.BEAT), w.move(side.blanca(s), 2 * G.BEAT));
+      for (let i = 0; on; i++) {
+        const l = i % 2, spin = i % 6 === 5 ? 1 : 0;
+        const p = (dir, m) => sit(dir, { face: i % 4 < 2 ? 'feliz' : 'alegre', rot: [m ? 12 : -12], look: [m ? 6 : -6, -2], flipL: [m ? -150 : 120], flipR: [m ? 60 : -30] });
+        await all(g.pose(p(1, l), G.BEAT * 0.6), w.pose(p(-1, !l), G.BEAT * 0.6), g.jump(G.BEAT, spin ? 44 : 22, spin), w.jump(G.BEAT, spin ? 44 : 22, -spin));
+      }
+    })();
+    await all(music, dance);
+  };
+
+  S.olvido = async (s) => {
+    const { gris: g, blanca: w } = s;
+    await all(g.pose(sit(1, { face: 'feliz' }), 200), w.pose(sit(-1, { face: 'feliz' }), 200));
+    await s.clock.wait(350);
+    s.sound.beep(165, 160);
+    await all(g.pose(sit(1, { look: [-12, 0], face: 'olvido' }), 140), w.pose(sit(-1, { look: [12, 0], face: 'olvido' }), 140));
+    await s.clock.wait(1300);
+    await all(g.hopTo(close.gris(), 900, 6, 18), w.hopTo(close.blanca(), 950, 6, 18));
+  };
+
+  S.regalo = async (s) => {
+    const { gris: g, blanca: w } = s, spot = (rot) => () => [-30, -30, rot, 1.75];
+    await all(g.move(close.gris(330), 320, G.ease.in), w.move(close.blanca(330), 320, G.ease.in));
+    g.set(sit(-1, { look: [6, -3], flipL: [70], flipR: [10], face: 'expectante' }));
+    w.set(sit(1, { look: [-6, -3], flipL: [170], flipR: [110], face: 'expectante' }));
+    for (const q of [s.gift, s.lid]) { q.at(() => [-30, 340, 0, 1.75]); q.show(true); }
+    await s.clock.wait(450);
+    const E = G.ease.back;
+    await all(g.move(close.gris(-52), 480, E), w.move(close.blanca(-52), 480, E), s.gift.move(spot(0), 480, 0, E), s.lid.move(spot(0), 480, 0, E));
+    await s.tapHint(4200, async () => { for (const r of [5, -5, 0]) await all(s.gift.move(spot(r), 90), s.lid.move(spot(r), 90)); });
+    s.confetti.fall();
+    s.sound.pop();
+    const lid = s.lid.move(() => [s.W / 2 + 160, -s.H * 0.55, 300, 1.75], 700, 90, G.ease.out);
+    s.confetti.sprinkle(-30, -110, 110);
+    [523, 659, 784, 1047].forEach((f, i) => s.sound.beep(f, 130, 0.05, i * 90));
+    await all(lid, s.text.fly(-30, -90, ['merry christmas,', s.name], 1700), g.pose(sit(-1, { look: [4, -6], face: 'feliz' }), 250), w.pose(sit(1, { look: [-4, -6], face: 'feliz' }), 250));
+    s.lid.show(false);
+    await s.clock.wait(900);
+  };
+
+  // El corazón de brazos se reemplaza: las dos focas lo forman con sus cuerpos.
+  S.final = async (s) => {
+    const { gris: g, blanca: w } = s, c = () => [-84, s.floor + 36, 0.92];
+    const off = (d) => () => { const p = c(); p[0] += d; return p; };
+    const heart = (size) => () => { const p = c(); return [p[0], p[1] - 78, 0, size]; };
+    await all(g.pose(sit(-1, { face: 'sonrisa' }), 260), w.pose(sit(1, { face: 'sonrisa' }), 260), s.gift.move(() => [-30, 380, 25, 1.75], 520, 0, G.ease.in));
+    s.gift.show(false);
+    s.sound.beep(98, 120);
+    await s.clock.wait(450);
+    await all(g.hopTo(off(-58), 800, 4, 12), w.hopTo(off(58), 800, 4, 12));
+    await s.clock.wait(250);
+    await all(g.pose(lean(-1, 14, 34, { look: [2, 12], flipL: [160], flipR: [70], face: 'sonrisa' }), 500), w.pose(lean(1, -14, 34, { look: [-2, 12], flipL: [110], flipR: [20], face: 'sonrisa' }), 500));
+    await s.clock.wait(1100);
+    await all(g.pose(sit(-1, { look: [13, 0] }), 400), w.pose(sit(1, { look: [-13, 0] }), 400));
+    await s.clock.wait(350);
+    g.still = w.still = true;
+    await all(g.move(c, 560), w.move(c, 560), g.pose(half(-1), 560), w.pose(half(1), 560));
+    s.heart.at(heart(0.1)); s.heart.show(true);
+    s.sound.beep(1047, 90); s.sound.beep(1319, 160, 0.05, 110);
+    await s.heart.move(heart(1), 380, 0, G.ease.back);
+    await s.clock.wait(600);
+    s.showRestart();
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// Copia de motor/juego.js con dos focas en lugar de un personaje.
+(function (G) {
+  G.storyOrder = ['asomarse', 'confeti', 'caja', 'armar', 'decorar', 'idea', 'estrella', 'baile', 'olvido', 'regalo', 'final'];
+
+  G.createTaps = (clock) => {
+    let waiting = null;
+    const taps = {
+      // Espera un toque. Con límite de tiempo devuelve null si nadie toca.
+      next(ms) {
+        return new Promise((resolve, reject) => {
+          const w = waiting = { resolve, reject };
+          if (ms) clock.wait(ms).then(() => { if (waiting === w) { waiting = null; resolve(null); } }, () => {});
+        });
+      },
+      send(pt) { const w = waiting; waiting = null; if (w) w.resolve(pt); },
+      cancel() { const w = waiting; waiting = null; if (w) w.reject(G.CANCELLED); },
+      // Espera un toque y cada tanto muestra una pista; un toque durante la pista también cuenta.
+      async hinted(ms, hint) {
+        let got = null;
+        const tap = taps.next().then((pt) => { got = pt; });
+        tap.catch(() => {});
+        while (!got) {
+          await Promise.race([tap, clock.wait(ms)]);
+          if (!got) await hint();
+        }
+        return got;
+      },
+    };
+    return taps;
+  };
+
+  G.createGame = (root, gift) => {
+    root.innerHTML = '<svg class="stage"><rect class="wall"/><g class="dots"></g><rect class="ground"/><path class="edge"/><g class="behind"></g><g class="cast"></g><g class="front"></g><g class="words"></g></svg><canvas class="fx"></canvas><button class="play" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5 L19 12 L8 19Z"/></svg></button><button class="again" aria-label="Reiniciar" hidden><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M17.5 3v4.5H13"/></svg></button>';
+    const $ = (q) => root.querySelector(q), svg = $('.stage'), canvas = $('.fx'), play = $('.play');
+    const clock = G.createClock(), taps = G.createTaps(clock), drag = G.createDrag(clock), again = $('.again');
+    const s = { clock, name: gift.friend, W: 420, H: 720, scale: 1, dpr: 1, scene: 'play', sound: G.createSound(), tap: taps.next, tapHint: taps.hinted, drag, get floor() { return -s.H * 0.13; } };
+    s.confetti = G.createConfetti(s, canvas);
+    s.tree = G.createTree(s, $('.behind'), $('.front'));
+    s.box = G.createThing(s, $('.front'), G.props.carton);
+    s.star = G.createThing(s, $('.front'), G.props.star);
+    s.gift = G.createThing(s, $('.front'), G.props.giftBase);
+    s.lid = G.createThing(s, $('.front'), G.props.giftLid);
+    s.text = G.createText(s, $('.words'));
+    const things = [s.box, s.star, s.gift, s.lid];
+    things.forEach((t) => t.reset());
+    const skins = G.characters[gift.personaje];
+    s.heart = G.createThing(s, $('.behind'), '<path d="M0,30 C-50,-4 -40,-46 -14,-40 C-6,-38 0,-30 0,-24 C0,-30 6,-38 14,-40 C40,-46 50,-4 0,30Z" fill="#e8505b" stroke="#26262b" stroke-width="2.6" stroke-linejoin="round"/>');
+    s.heart.reset();
+    s.gris = G.createSeal(s, $('.cast'), skins.gris);
+    s.blanca = G.createSeal(s, $('.cast'), skins.blanca);
+    const seals = [s.gris, s.blanca];
+
+    const attrs = (el, o) => { for (const k in o) el.setAttribute(k, o[k]); };
+    function layout() {
+      const w = root.clientWidth, h = root.clientHeight;
+      if (!w || !h) return;
+      s.scale = Math.min(w / 420, h / 720); s.W = w / s.scale; s.H = h / s.scale; s.dpr = Math.min(2, window.devicePixelRatio || 1);
+      svg.setAttribute('viewBox', `${-s.W / 2} ${-s.H} ${s.W} ${s.H}`);
+      canvas.width = Math.round(w * s.dpr); canvas.height = Math.round(h * s.dpr);
+      const top = s.floor - 46;
+      attrs($('.wall'), { x: -s.W / 2, y: -s.H, width: s.W, height: s.H });
+      attrs($('.ground'), { x: -s.W / 2, y: top, width: s.W, height: -top + 4 });
+      $('.edge').setAttribute('d', `M${-s.W / 2},${top} H${s.W / 2}`);
+      let d = '';
+      for (let y = top - 40, r = 0; y > -s.H; y -= 54, r++) for (let x = -Math.ceil(s.W / 128) * 64 + (r % 2) * 32; x < s.W / 2; x += 64) d += `<circle cx="${x}" cy="${y}" r="3"/>`;
+      $('.dots').innerHTML = d;
+      seals.forEach((a) => a.relayout()); s.heart.relayout(); s.tree.relayout(); things.forEach((t) => t.relayout()); s.text.relayout(); s.confetti.relayout();
+    }
+    window.addEventListener('resize', layout);
+
+    const toPoint = (e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / s.scale - s.W / 2, y: (e.clientY - r.top) / s.scale - s.H }; };
+    svg.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary) return;
+      const pt = toPoint(e);
+      if (drag.down(pt, e.pointerId)) { try { svg.setPointerCapture(e.pointerId); } catch (err) { /* sigue sin captura */ } return; }
+      taps.send(pt);
+    });
+    svg.addEventListener('pointermove', (e) => drag.move(toPoint(e), e.pointerId));
+    svg.addEventListener('pointerup', (e) => drag.up(toPoint(e), e.pointerId));
+    for (const n of ['pointercancel', 'lostpointercapture']) svg.addEventListener(n, (e) => drag.up(toPoint(e), e.pointerId, true));
+    s.showRestart = () => { again.hidden = false; };
+    again.addEventListener('click', () => s.restart());
+
+    let started = false;
+    async function run() {
+      try {
+        for (const name of G.storyOrder) { s.scene = name; await G.scenes[name](s); }
+        s.scene = 'fin';
+      } catch (e) { if (e !== G.CANCELLED) throw e; }
+    }
+    play.addEventListener('click', () => {
+      if (started) return;
+      started = true; s.sound.unlock(); play.hidden = true; run();
+    });
+    s.restart = () => { clock.cancelAll(); taps.cancel(); s.confetti.clear(); seals.forEach((a) => a.reset()); s.heart.reset(); s.tree.reset(); things.forEach((t) => t.reset()); s.text.clear(); drag.cancel(); again.hidden = true; s.scene = 'play'; started = false; play.hidden = false; };
+
+    s.step = (dt) => { clock.tick(dt); seals.forEach((a) => a.update(dt)); s.confetti.update(dt); };
+    let last = 0;
+    const frame = (now) => { if (last) s.step(Math.min(50, now - last)); last = now; requestAnimationFrame(frame); };
+    layout();
+    requestAnimationFrame(frame);
+    return s;
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+// Las dos focas bebé. Manchas del cuerpo: [avance, lado, ancho, alto]; de la cabeza: [x, y, ancho, alto, giro].
+(function (G) {
+  G.characters = G.characters || {};
+  G.characters.focas = {
+    gris: { line: '#4a575e', body: '#aab7be', muzzle: '#c8d4d8', spot: '#869aa1', fold: '#83959c', blush: 0,
+      spots: [[0.3, 0.45, 7, 4.5], [0.22, -0.2, 5, 3.5], [0.48, 0.75, 4.5, 8], [0.58, -0.78, 4.5, 8], [0.42, -0.62, 4, 6], [0.75, 0.84, 4, 7]],
+      headSpots: [[2, -38, 9, 5, 0], [-19, -32, 6.5, 4.5, -30], [21, -31, 7.5, 5, 30], [-5, -27, 4, 3, 0], [-36, -18, 4, 6, 25], [36, -16, 4.5, 7, -25]] },
+    blanca: { line: '#8b959d', body: '#fdfeff', muzzle: '#eef1f4', spot: '#ffffff', fold: '#c3cbd2', blush: 0.75, spots: [], headSpots: [] },
+  };
+})(globalThis.Gift = globalThis.Gift || {});
+
+globalThis.Gift.createGame(document.getElementById("gift"),Object.freeze({"friend":"axel","personaje":"focas"}));
+})({});</script>
+</body></html>
